@@ -20,10 +20,13 @@ test.describe("home page and search", () => {
     await expect(page.locator("h1")).toHaveText("The blockchain, in plain words");
     await expect(page.getByTestId("freshness").first()).toHaveAttribute("data-connection", "open");
     await expect(page.getByTestId("freshness").first()).toHaveText("Sample data");
-    await expect(page.getByTestId("chain").locator("li")).toHaveCount(12);
+    await expect(page.getByTestId("chain").locator("li")).toHaveCount(6);
     await expect(page.getByTestId("chain").locator("li").last()).toContainText("39");
     await expect(page.getByTestId("tx-list").locator("li").first()).toContainText("Block 39");
-    await expect(page.getByTestId("network")).toContainText("Block 27");
+    await expect(page.getByTestId("network")).toContainText("up to block 27 is permanent");
+    await expect(page.getByTestId("latest-payment")).toContainText("ETH");
+    // Codes stay out of the home page.
+    expect(await page.locator("body").innerText()).not.toMatch(/0x[0-9a-f]/i);
     await expectNoErrors(errors);
   });
 
@@ -41,7 +44,9 @@ test.describe("home page and search", () => {
     await page.getByRole("searchbox").fill(FAILED_TX);
     await page.getByRole("searchbox").press("Enter");
     await expect(page).toHaveURL(new RegExp(`/tx/${FAILED_TX}$`));
+    await page.getByText("The codes behind it").click();
     await expect(page.getByTestId("tx-hash")).toHaveText(FAILED_TX);
+    await expect(page.getByTestId("tx-hash")).toBeVisible();
     await page.goBack();
     await expect(page.locator("h1")).toHaveText("The blockchain, in plain words");
   });
@@ -55,6 +60,7 @@ test.describe("home page and search", () => {
   test("an address opens its history", async ({ page }) => {
     await page.goto(`/search?q=${ALICE}`);
     await expect(page.getByTestId("address-value")).toHaveText(ALICE);
+    await expect(page.locator("h1")).toHaveText(/^[A-Z][a-z]+ [A-Z][a-z]+$/);
     await expect(page.getByTestId("tx-list").locator("li").first()).toBeVisible();
   });
 
@@ -71,6 +77,7 @@ test.describe("a transaction", () => {
     await page.goto(`/tx/${FAILED_TX}`);
     await expect(page.getByTestId("tx-sentence")).toContainText("tried to");
     await expect(page.getByTestId("tx-sentence")).toContainText("but it failed");
+    await expect(page.getByTestId("flow")).toContainText("Failed");
     await expect(page.getByTestId("tx-status")).toContainText("the fee was still paid");
     await expect(page.getByTestId("tx-confirmations")).toContainText("settled: 33 blocks deep");
     // 26082 * 2410520472 wei

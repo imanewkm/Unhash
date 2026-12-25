@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { BlockList } from "../components/chain";
-import { ErrorState, Loading, MoreButton } from "../components/ui";
+import { ErrorState, Loading, MoreButton, Page } from "../components/ui";
 import { api } from "../lib/api";
 import { useI18n, useTitle } from "../lib/i18n";
 import { loadMore } from "../lib/pagination";
@@ -15,12 +15,11 @@ export function BlocksPage(): JSX.Element {
     getNextPageParam: (last) => last.nextCursor,
   });
   return (
-    <>
-      <h1 className="mb-6">{t.nav.blocks}</h1>
+    <Page band={<h1>{t.nav.blocks}</h1>}>
       {query.isLoading ? <Loading /> : null}
       {query.isError ? <ErrorState error={query.error} /> : null}
       {query.data !== undefined ? <BlockList blocks={query.data.pages.flatMap((page) => page.items)} /> : null}
       {query.hasNextPage ? <MoreButton onClick={() => void loadMore(query)} loading={query.isFetchingNextPage} /> : null}
-    </>
+    </Page>
   );
 }

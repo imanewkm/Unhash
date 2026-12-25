@@ -1,12 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
-import { Brick, Sentence } from "../components/chain";
+import { Flow, Sentence } from "../components/chain";
 import { EventRows } from "../components/EventList";
-import { ErrorState, Fact, Facts, Loading, Reference, useContractNames, useStatus } from "../components/ui";
+import { Account, ErrorState, Fact, Facts, Loading, Page, Reference, useContractNames, useStatus } from "../components/ui";
 import { api } from "../lib/api";
-import { formatDate, formatEth, formatGwei, formatNumber, shortHex } from "../lib/format";
+import { formatAgo, formatDate, formatEth, formatGwei, formatNumber, shortHex } from "../lib/format";
 import { useI18n, useTitle } from "../lib/i18n";
-import { kindOf } from "../lib/story";
 
 export function TransactionPage(): JSX.Element {
   const { hash = "" } = useParams();
@@ -24,10 +23,7 @@ export function TransactionPage(): JSX.Element {
 
   if (tx === undefined) {
     return (
-      <>
-        <h1>{t.event.see}</h1>
-        {query.isError ? <ErrorState error={query.error} /> : <Loading />}
-      </>
+      <Page band={<h1>{t.event.see}</h1>}>{query.isError ? <ErrorState error={query.error} /> : <Loading />}</Page>
     );
   }
 
@@ -36,12 +32,22 @@ export function TransactionPage(): JSX.Element {
   const depth = tx.confirmations;
 
   return (
-    <div className="space-y-12">
+    <Page
+      overlap
+      band={
+        <>
+          <h1 className="max-w-4xl" data-testid="tx-sentence">
+            <Sentence tx={tx} names={names} />
+          </h1>
+          {block.data !== undefined ? <p className="mt-3 text-pale">{formatAgo(block.data.timestamp, lang)}</p> : null}
+        </>
+      }
+    >
+      <section className="card mb-10 max-w-3xl">
+        <Flow tx={tx} names={names} />
+      </section>
+      <div className="space-y-12">
       <div>
-        <Brick kind={kindOf(tx, names)} />
-        <h1 className="mb-8 mt-3 max-w-4xl !leading-snug" data-testid="tx-sentence">
-          <Sentence tx={tx} names={names} />
-        </h1>
         <Facts>
           <Fact label={t.tx.status} testId="tx-status">
             {tx.status === "success" ? t.tx.ok : t.tx.failed}
@@ -60,15 +66,11 @@ export function TransactionPage(): JSX.Element {
             {depth === null ? t.tx.depthUnknown : settled ? t.tx.settled(depth) : t.tx.unsettled(depth)}
           </Fact>
           <Fact label={t.tx.from}>
-            <Reference value={tx.from} to={`/address/${tx.from}`} />
+            <Account address={tx.from} names={names} />
           </Fact>
           {tx.to !== null ? (
             <Fact label={t.tx.to}>
-              <Reference value={tx.to} to={`/address/${tx.to}`} />
-            </Fact>
-          ) : tx.contractAddress !== null ? (
-            <Fact label={t.tx.newContract}>
-              <Reference value={tx.contractAddress} to={`/address/${tx.contractAddress}`} />
+              <Account address={tx.to} names={names} />
             </Fact>
           ) : null}
         </Facts>
@@ -80,11 +82,23 @@ export function TransactionPage(): JSX.Element {
       </section>
 
       <details>
-        <summary className="mb-4 cursor-pointer text-xl font-bold">{t.tech.title}</summary>
+        <summary className="mb-4 cursor-pointer py-2 text-xl font-bold">{t.tech.title}</summary>
         <Facts>
           <Fact label={t.tech.hash}>
             <Reference value={tx.hash} testId="tx-hash" />
           </Fact>
+          <Fact label={t.tx.from}>
+            <Reference value={tx.from} />
+          </Fact>
+          {tx.to !== null ? (
+            <Fact label={t.tx.to}>
+              <Reference value={tx.to} />
+            </Fact>
+          ) : tx.contractAddress !== null ? (
+            <Fact label={t.tx.newContract}>
+              <Reference value={tx.contractAddress} />
+            </Fact>
+          ) : null}
           <Fact label={t.tx.position}>{tx.txIndex}</Fact>
           <Fact label={t.tech.gas}>
             {formatNumber(tx.gasUsed, lang)} / {formatNumber(tx.gasLimit, lang)}
@@ -107,6 +121,7 @@ export function TransactionPage(): JSX.Element {
           ))}
         </Facts>
       </details>
-    </div>
+      </div>
+    </Page>
   );
 }

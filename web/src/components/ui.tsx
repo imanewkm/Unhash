@@ -2,8 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { api, ApiClientError } from "../lib/api";
-import { checksum, shortHex } from "../lib/format";
+import { checksum } from "../lib/format";
 import { useI18n, type Lang } from "../lib/i18n";
+import { colours, initials, nickname } from "../lib/nickname";
 import { freshness, type ContractNames } from "../lib/story";
 import { useLive } from "../lib/ws";
 
@@ -22,15 +23,15 @@ function Freshness(): JSX.Element {
   const status = useStatus();
   // dataUpdatedAt changes at every check, even when the answer is identical, so an open page notices a stop.
   const { tone, text } = freshness(live.state, status.data, t, lang, status.dataUpdatedAt);
-  const mark = { good: "bg-ink", wait: "bg-white", bad: "bg-fail" }[tone];
+  const mark = { good: "bg-[#7ddba3]", wait: "bg-transparent", bad: "bg-[#ff8a7a]" }[tone];
   return (
     <span
       data-testid="freshness"
       data-connection={live.state}
       data-head={live.indexedHead ?? ""}
-      className="inline-flex items-center gap-2 text-sm text-quiet"
+      className="inline-flex items-center gap-2 text-sm text-pale"
     >
-      <span className={`h-2.5 w-2.5 shrink-0 rounded-full border-2 border-ink ${mark}`} aria-hidden="true" />
+      <span className={`h-2.5 w-2.5 shrink-0 rounded-full border-2 border-white ${mark}`} aria-hidden="true" />
       {text}
     </span>
   );
@@ -45,61 +46,77 @@ function LanguageSwitch(): JSX.Element {
       aria-label={name}
       aria-pressed={lang === value}
       onClick={() => setLang(value)}
-      className={`cursor-pointer rounded px-2 py-1 text-sm font-semibold ${lang === value ? "bg-ink text-white" : "hover:bg-wash"}`}
+      className={`min-h-11 min-w-11 cursor-pointer rounded text-sm ${lang === value ? "font-bold" : "text-pale hover:text-white"}`}
     >
       {label}
     </button>
   );
   return (
-    <div role="group" aria-label={t.language} className="flex gap-1">
+    <div role="group" aria-label={t.language} className="flex">
       {option("en", "EN", "English")}
       {option("fr", "FR", "Français")}
     </div>
   );
 }
 
+const WIDTH = "mx-auto w-full max-w-6xl px-5";
+
 export function Layout({ children }: { children: ReactNode }): JSX.Element {
   const { t } = useI18n();
   const navClass = ({ isActive }: { isActive: boolean }) =>
-    `border-b-3 py-1 font-semibold ${isActive ? "border-ink" : "border-transparent hover:border-line"}`;
+    `border-b-2 py-2 ${isActive ? "border-sun font-semibold" : "border-transparent hover:border-pale"}`;
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4">
-        <Link to="/" className="flex items-center gap-2.5 text-xl font-bold tracking-tight">
-          <img src="/mark.svg" alt="" width="34" height="34" />
-          Unhash
-        </Link>
-        <div className="flex items-center gap-4 max-md:ml-auto md:order-last">
-          <span className="max-sm:hidden">
-            <Freshness />
-          </span>
-          <LanguageSwitch />
+      <header className="band">
+        <div className={`${WIDTH} flex flex-wrap items-center gap-x-8 py-3`}>
+          <Link to="/" className="flex items-center gap-2.5 py-1 text-xl font-bold tracking-tight">
+            <svg aria-hidden="true" viewBox="0 0 48 48" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round">
+              <path d="M17 6v36M31 6v36M12 17h31M5 31h31" />
+            </svg>
+            Unhash
+          </Link>
+          <div className="ml-auto flex items-center gap-3 md:order-last">
+            <span className="max-sm:hidden">
+              <Freshness />
+            </span>
+            <LanguageSwitch />
+          </div>
+          <nav className="flex flex-1 flex-wrap gap-x-6 max-md:basis-full max-sm:justify-between max-sm:gap-x-2 max-sm:text-base" aria-label={t.nav.label}>
+            <NavLink to="/blocks" className={navClass}>
+              {t.nav.blocks}
+            </NavLink>
+            <NavLink to="/transactions" className={navClass}>
+              {t.nav.transactions}
+            </NavLink>
+            <NavLink to="/events" className={navClass}>
+              {t.nav.events}
+            </NavLink>
+            <NavLink to="/contracts" className={navClass}>
+              {t.nav.contracts}
+            </NavLink>
+          </nav>
         </div>
-        <nav className="flex flex-1 flex-wrap gap-x-6 gap-y-1 max-md:basis-full max-sm:justify-between max-sm:gap-x-2 max-sm:text-[0.95rem]" aria-label={t.nav.label}>
-          <NavLink to="/blocks" className={navClass}>
-            {t.nav.blocks}
-          </NavLink>
-          <NavLink to="/transactions" className={navClass}>
-            {t.nav.transactions}
-          </NavLink>
-          <NavLink to="/events" className={navClass}>
-            {t.nav.events}
-          </NavLink>
-          <NavLink to="/contracts" className={navClass}>
-            {t.nav.contracts}
-          </NavLink>
-        </nav>
-      </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-16 pt-6 sm:pt-10">{children}</main>
-      <footer className="mx-auto w-full max-w-6xl px-5 text-sm text-quiet">
-        <div className="border-t border-line py-5">
-        <div className="mb-2 sm:hidden">
+        <div className={`${WIDTH} pb-1 sm:hidden`}>
           <Freshness />
         </div>
-        {t.footer}
-        </div>
+      </header>
+      <main className="flex-1">{children}</main>
+      <footer className="border-t border-line">
+        <p className={`${WIDTH} py-6 text-sm text-quiet`}>{t.footer}</p>
       </footer>
     </div>
+  );
+}
+
+/** A page: its title on the blue band, then its content. `overlap` pulls the content up over the band. */
+export function Page({ band, overlap = false, children }: { band: ReactNode; overlap?: boolean; children?: ReactNode }): JSX.Element {
+  return (
+    <>
+      <div className="band">
+        <div className={`${WIDTH} pt-7 sm:pt-10 ${overlap ? "pb-24" : "pb-9 sm:pb-12"}`}>{band}</div>
+      </div>
+      <div className={`${WIDTH} pb-14 ${overlap ? "-mt-14" : "pt-9"}`}>{children}</div>
+    </>
   );
 }
 
@@ -111,7 +128,7 @@ export function SearchBar({ initial = "" }: { initial?: string }): JSX.Element {
   return (
     <form
       role="search"
-      className="flex w-full max-w-2xl flex-wrap gap-2 sm:flex-nowrap"
+      className="flex w-full max-w-2xl gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         void navigate(`/search?q=${encodeURIComponent(value.trim())}`);
@@ -123,12 +140,11 @@ export function SearchBar({ initial = "" }: { initial?: string }): JSX.Element {
         aria-label={t.search.label}
         value={value}
         onChange={(event) => setValue(event.target.value)}
-        placeholder={t.search.placeholder}
-        className="field w-full"
+        className="field min-h-12 w-full min-w-0 border-transparent"
         autoComplete="off"
         spellCheck={false}
       />
-      <button type="submit" className="btn btn-main max-sm:w-full">
+      <button type="submit" className="btn btn-sun">
         {t.search.button}
       </button>
     </form>
@@ -157,7 +173,7 @@ export function ErrorState({ error }: { error: unknown }): JSX.Element {
   const { t } = useI18n();
   const code = error instanceof ApiClientError ? error.code : undefined;
   return (
-    <div role="alert" data-code={code} className="my-4 max-w-2xl border-l-6 border-fail bg-wash px-4 py-3">
+    <div role="alert" data-code={code} className="my-4 max-w-2xl rounded-lg border border-fail/40 bg-[#ffe9e6] px-4 py-3">
       <p className="font-bold">{t.errorTitle}</p>
       <p>{code === undefined ? t.unreachable : t.errors[code]}</p>
     </div>
@@ -168,44 +184,83 @@ export function Empty({ label }: { label: string }): JSX.Element {
   return <p className="py-6 text-quiet">{label}</p>;
 }
 
-/** An address, or the contract's name when we know it. */
-export function Who({ address, names }: { address: string; names?: ContractNames | undefined }): JSX.Element {
-  const name = names?.get(address.toLowerCase());
+/** The name to show for an address: the contract's own, or a nickname. */
+export function nameOf(address: string, names: ContractNames | undefined, unnamed: string): string {
+  const key = address.toLowerCase();
+  return names?.has(key) ? names.get(key) || unnamed : nickname(address);
+}
+
+/** Links to an account or a contract, by name. `exact` adds the end of the address, when two accounts share a nickname. */
+export function Who({ address, names, exact = false }: { address: string; names?: ContractNames | undefined; exact?: boolean }): JSX.Element {
+  const { t } = useI18n();
+  const contract = names?.has(address.toLowerCase()) ?? false;
   return (
     <Link
-      to={name === undefined ? `/address/${address}` : `/contracts/${address}`}
-      className={`link ${name ? "" : "mono"} whitespace-nowrap`}
+      to={`/${contract ? "contracts" : "address"}/${address}`}
+      className={`whitespace-nowrap font-semibold in-[h1]:font-bold hover:underline ${contract ? "text-link in-[.band]:text-sun" : ""}`}
       title={checksum(address)}
     >
-      {name || shortHex(address)}
+      {nameOf(address, names, t.contract.unnamed)}
+      {exact ? ` (…${address.slice(-4)})` : ""}
     </Link>
   );
 }
 
-/** A long reference, shown whole, with a copy button. */
-export function Reference({ value, to, testId }: { value: string; to?: string; testId?: string }): JSX.Element {
+export function Avatar({ address, large = false }: { address: string; large?: boolean }): JSX.Element {
+  const [background, color] = colours(address);
+  return (
+    <span
+      aria-hidden="true"
+      className={`grid shrink-0 place-items-center rounded-full font-bold leading-none ${large ? "h-18 w-18 text-[1.75rem]" : "h-8 w-8 text-[0.8rem]"}`}
+      style={{ background, color }}
+    >
+      {initials(nickname(address))}
+    </span>
+  );
+}
+
+export function CopyButton({ value, label }: { value: string; label?: string }): JSX.Element {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   return (
+    <button
+      type="button"
+      className="cursor-pointer py-1 text-sm text-link underline underline-offset-3 in-[.band]:text-white"
+      onClick={() => {
+        navigator.clipboard?.writeText(value).then(
+          () => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          },
+          () => {},
+        );
+      }}
+    >
+      <span aria-live="polite">{copied ? t.copied : (label ?? t.copy)}</span>
+    </button>
+  );
+}
+
+/** A long code, shown whole, with a copy button. */
+export function Reference({ value, testId }: { value: string; testId?: string }): JSX.Element {
+  return (
     <span className="flex flex-wrap items-baseline gap-x-3">
       <span className="mono break-all" data-testid={testId}>
-        {to === undefined ? value : <Link to={to} className="link">{value}</Link>}
+        {value}
       </span>
-      <button
-        type="button"
-        className="link cursor-pointer text-sm"
-        onClick={() => {
-          navigator.clipboard?.writeText(value).then(
-            () => {
-              setCopied(true);
-              setTimeout(() => setCopied(false), 2000);
-            },
-            () => {},
-          );
-        }}
-      >
-        <span aria-live="polite">{copied ? t.copied : t.copy}</span>
-      </button>
+      <CopyButton value={value} />
+    </span>
+  );
+}
+
+/** Who took part, with the address one click away. */
+export function Account({ address, names }: { address: string; names: ContractNames }): JSX.Element {
+  const { t } = useI18n();
+  return (
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      {names.has(address.toLowerCase()) ? null : <Avatar address={address} />}
+      <Who address={address} names={names} />
+      <CopyButton value={address} label={t.address.copy} />
     </span>
   );
 }

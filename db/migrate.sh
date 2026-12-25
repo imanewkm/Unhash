@@ -23,7 +23,7 @@ if command -v psql >/dev/null 2>&1; then
 elif docker info >/dev/null 2>&1; then
   PSQL=(docker compose exec -T postgres psql -U "${POSTGRES_USER:-explorer}" -d "${POSTGRES_DB:-explorer}" -v ON_ERROR_STOP=1 -X -q)
 else
-  echo "migrate: ni psql ni docker disponibles" >&2
+  echo "migrate: neither psql nor docker is available" >&2
   exit 1
 fi
 

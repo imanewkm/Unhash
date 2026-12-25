@@ -24,13 +24,21 @@ const vite = (...args) => [bin("vite/bin/vite.js"), ...args, "--config", "web/vi
 const build = spawnSync(process.execPath, vite("build"), { cwd: root, env, stdio: "inherit" });
 if (build.status !== 0) throw new Error("the website did not build");
 
-const servers = [[bin("tsx/dist/cli.mjs"), "api/src/server.ts"], vite("preview")].map((args) =>
-  spawn(process.execPath, args, { cwd: root, env, stdio: "inherit" }),
-);
+const servers = [];
 const stop = (code) => {
   for (const server of servers) server.kill();
   process.exit(code);
 };
-for (const server of servers) server.on("exit", () => stop(1));
+const start = (args) => {
+  const server = spawn(process.execPath, args, { cwd: root, env, stdio: "inherit" });
+  server.on("exit", () => stop(1));
+  servers.push(server);
+};
 process.on("SIGTERM", () => stop(0));
 process.on("SIGINT", () => stop(0));
+
+// The tests begin as soon as the website answers, so the API has to be ready before it.
+start([bin("tsx/dist/cli.mjs"), "api/src/server.ts"]);
+const ready = () => fetch(`${env.VITE_API_URL}/status`).then((answer) => answer.ok, () => false);
+while (!(await ready())) await new Promise((resolve) => setTimeout(resolve, 200));
+start(vite("preview"));

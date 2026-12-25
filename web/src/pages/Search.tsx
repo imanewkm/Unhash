@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Navigate, useSearchParams } from "react-router-dom";
-import { ErrorState, Loading, SearchBar } from "../components/ui";
+import { ErrorState, Loading, Page, SearchBar } from "../components/ui";
 import { api } from "../lib/api";
 import { useI18n, useTitle } from "../lib/i18n";
 
@@ -16,12 +16,17 @@ export function SearchPage(): JSX.Element {
 
   if (query.data !== undefined) return <Navigate to={`/${PAGE[query.data.kind]}/${query.data.target}`} replace />;
   return (
-    <>
-      <h1 className="mb-6">{t.search.title}</h1>
-      <SearchBar initial={q} />
-      <p className="mt-3 max-w-2xl text-quiet">{t.search.help}</p>
+    <Page
+      band={
+        <>
+          <h1 className="mb-6">{t.search.title}</h1>
+          <SearchBar initial={q} />
+          <p className="mt-3 max-w-2xl text-pale">{t.search.help}</p>
+        </>
+      }
+    >
       {query.isLoading ? <Loading label={t.search.loading} /> : null}
       {query.isError ? <ErrorState error={query.error} /> : null}
-    </>
+    </Page>
   );
 }

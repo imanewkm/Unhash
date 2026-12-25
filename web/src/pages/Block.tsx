@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { TxList } from "../components/chain";
-import { ErrorState, Fact, Facts, Loading, MoreButton, Reference, useContractNames, useStatus, Who } from "../components/ui";
+import { ErrorState, Fact, Facts, Loading, MoreButton, Page, Reference, useContractNames, useStatus, Who } from "../components/ui";
 import { api } from "../lib/api";
 import { formatDate, formatGwei, formatNumber, gasPercent } from "../lib/format";
 import { useI18n, useTitle } from "../lib/i18n";
@@ -26,25 +26,32 @@ export function BlockPage(): JSX.Element {
   const head = status.data?.indexedHead ?? null;
 
   return (
-    <>
-      <h1>{title}</h1>
+    <Page
+      band={
+        <>
+          <h1>{title}</h1>
+          {block !== undefined ? (
+          <nav className="mt-3 flex gap-6" aria-label={t.block.of}>
+            {block.number > (status.data?.coverage.from ?? 0) ? (
+              <Link to={`/block/${block.number - 1}`} className="underline underline-offset-3">
+                {t.block.previous}
+              </Link>
+            ) : null}
+            {head !== null && block.number < head ? (
+              <Link to={`/block/${block.number + 1}`} className="underline underline-offset-3">
+                {t.block.next}
+              </Link>
+            ) : null}
+          </nav>
+          ) : null}
+        </>
+      }
+    >
       {query.isLoading ? <Loading /> : null}
       {query.isError ? <ErrorState error={query.error} /> : null}
       {block !== undefined ? (
         <div className="space-y-12">
           <div>
-            <nav className="mb-6 mt-3 flex gap-6" aria-label={t.block.of}>
-              {block.number > (status.data?.coverage.from ?? 0) ? (
-                <Link to={`/block/${block.number - 1}`} className="link">
-                  {t.block.previous}
-                </Link>
-              ) : null}
-              {head !== null && block.number < head ? (
-                <Link to={`/block/${block.number + 1}`} className="link">
-                  {t.block.next}
-                </Link>
-              ) : null}
-            </nav>
             <Facts>
               <Fact label={t.block.when}>{formatDate(block.timestamp, lang)}</Fact>
               <Fact label={t.block.holds}>{t.tx.count(block.transactionCount)}</Fact>
@@ -68,7 +75,7 @@ export function BlockPage(): JSX.Element {
           </section>
 
           <details>
-            <summary className="mb-4 cursor-pointer text-xl font-bold">{t.tech.title}</summary>
+            <summary className="mb-4 cursor-pointer py-2 text-xl font-bold">{t.tech.title}</summary>
             <Facts>
               <Fact label={t.tech.hash}>
                 <Reference value={block.hash} testId="block-hash" />
@@ -84,6 +91,6 @@ export function BlockPage(): JSX.Element {
           </details>
         </div>
       ) : null}
-    </>
+    </Page>
   );
 }

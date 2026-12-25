@@ -6,10 +6,11 @@
 
 Most blockchain explorers show walls of codes. Unhash reads a test network and tells you what happened: who sent what to whom, which contract was used, what failed, and whether it can still be undone. The exact technical details are one click away.
 
-![The Unhash home page: the latest blocks drawn as stacks of coloured bricks, and the latest transactions written as sentences](docs/home.png)
+![The Unhash home page: the latest payment drawn between two accounts, the latest blocks, and the latest transactions written as sentences](docs/home.png)
 
 - **Every transaction is a sentence**, in English or French.
-- **Every block is a stack of bricks.** The colour says what happened: money sent, contract used, contract created, or failed.
+- **Every account has a nickname**, such as "Joyful Toucan", made from its address. It is only a help for the eye: two accounts can share one, so the full address is always one click away.
+- **Colours say what happened** in each block: payment, contract used, contract created, or failed.
 - **Search** by block number, block hash, transaction or address.
 - **Contract events are translated** when the contract's description (ABI) is known.
 - **New blocks appear by themselves**, and the site says so when its data is a sample, late, or no longer updating.
