@@ -20,7 +20,8 @@ function Freshness(): JSX.Element {
   const { t, lang } = useI18n();
   const live = useLive();
   const status = useStatus();
-  const { tone, text } = freshness(live.state, status.data, t, lang);
+  // dataUpdatedAt changes at every check, even when the answer is identical, so an open page notices a stop.
+  const { tone, text } = freshness(live.state, status.data, t, lang, status.dataUpdatedAt);
   const mark = { good: "bg-ink", wait: "bg-white", bad: "bg-fail" }[tone];
   return (
     <span
