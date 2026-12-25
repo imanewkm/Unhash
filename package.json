@@ -1,0 +1,35 @@
+{
+  "name": "unhash",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The blockchain, in plain words: an explorer for EVM test networks",
+  "workspaces": [
+    "shared",
+    "indexer",
+    "api",
+    "web",
+    "contracts",
+    "e2e"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "api:dev": "npm run dev -w @unhash/api",
+    "web:dev": "npm run dev -w @unhash/web",
+    "chain:up": "docker compose up -d chain",
+    "db:up": "docker compose up -d postgres",
+    "db:migrate": "bash db/migrate.sh",
+    "db:reset": "bash db/migrate.sh --reset",
+    "db:fixtures": "docker compose exec -T postgres psql -U explorer -d explorer -v ON_ERROR_STOP=1 -f - < db/fixtures.sql",
+    "fixtures:gen": "node db/fixtures.gen.mjs > db/fixtures.sql",
+    "indexer:start": "npm run start --workspace @unhash/indexer"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^5.1.2"
+  }
+}

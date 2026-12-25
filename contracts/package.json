@@ -1,0 +1,29 @@
+{
+  "name": "@unhash/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test mocha",
+    "typecheck": "tsc --noEmit",
+    "deploy": "hardhat run script/deploy.ts --network anvil",
+    "seed": "hardhat run script/seed.ts --network anvil"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "^4.2.3",
+    "@nomicfoundation/hardhat-ethers-chai-matchers": "^3.0.14",
+    "@nomicfoundation/hardhat-mocha": "^4.0.2",
+    "@types/chai": "^5.2.3",
+    "@types/mocha": "^10.0.10",
+    "@types/pg": "^8.23.1",
+    "chai": "^6.3.0",
+    "ethers": "^6.14.0",
+    "hardhat": "^3.25.0",
+    "mocha": "^12.0.0",
+    "typescript": "^5.7.2"
+  }
+}

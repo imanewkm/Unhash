@@ -1,0 +1,20 @@
+{
+  "name": "@unhash/indexer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx --env-file-if-exists=../.env src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --no-file-parallelism"
+  },
+  "dependencies": {
+    "@unhash/shared": "0.1.0",
+    "pg": "^8.23.1",
+    "viem": "^2.58.14"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/pg": "^8.23.1"
+  }
+}

@@ -1,0 +1,165 @@
+name: CI
+
+# Started by hand, to save GitHub Actions minutes.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: types and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test --workspace @unhash/shared
+      - run: npm run test --workspace @unhash/indexer
+      - run: npm run test --workspace @unhash/web
+      - run: npm run build --workspace @unhash/web
+
+  contracts:
+    name: smart contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test --workspace @unhash/contracts
+
+  schema:
+    name: database and API
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: explorer
+          POSTGRES_PASSWORD: explorer
+          POSTGRES_DB: explorer
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U explorer -d explorer"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: explorer
+      PGPASSWORD: explorer
+      PGDATABASE: explorer
+      DATABASE_URL: postgres://explorer:explorer@localhost:5432/explorer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: apply the migrations
+        run: bash db/migrate.sh
+      - name: apply them again (nothing should change)
+        run: bash db/migrate.sh
+      - name: load the sample data
+        run: psql -v ON_ERROR_STOP=1 -X -q -f db/fixtures.sql
+      - name: API tests
+        run: npm run test --workspace @unhash/api
+
+  e2e:
+    name: browser tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: explorer
+          POSTGRES_PASSWORD: explorer
+          POSTGRES_DB: explorer
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U explorer -d explorer"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: explorer
+      PGPASSWORD: explorer
+      PGDATABASE: explorer
+      DATABASE_URL: postgres://explorer:explorer@localhost:5432/explorer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: run the browser tests
+        run: npm run test --workspace @unhash/e2e
+
+  indexer-integration:
+    name: indexer on a real test chain
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: explorer
+          POSTGRES_PASSWORD: explorer
+          POSTGRES_DB: explorer
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U explorer -d explorer"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://explorer:explorer@localhost:5432/explorer
+      RPC_URL: http://127.0.0.1:8545
+      INDEXER_INTEGRATION_TEST: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: start Anvil
+        run: |
+          docker run -d --name anvil -p 8545:8545 \
+            --entrypoint anvil \
+            ghcr.io/foundry-rs/foundry@sha256:043752653d5be351c71709091b3db97c4421c907eb40ea294195e7f532aadf46 \
+            --host 0.0.0.0 --chain-id 31337
+      - name: wait for Anvil
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl -sf -X POST -H 'content-type: application/json' \
+              --data '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}' \
+              http://127.0.0.1:8545 >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Anvil n'a pas répondu dans le délai imparti" >&2
+          exit 1
+      - name: apply the migrations
+        run: bash db/migrate.sh
+      - name: indexer tests
+        run: npm run test --workspace @unhash/indexer
+      - name: Anvil logs
+        if: failure()
+        run: docker logs anvil || true

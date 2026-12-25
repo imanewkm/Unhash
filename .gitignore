@@ -1,0 +1,31 @@
+# Node
+node_modules/
+dist/
+build/
+*.log
+*.tsbuildinfo
+
+# Hardhat
+contracts/artifacts/
+contracts/cache/
+contracts/deployments/
+
+# Tests
+coverage/
+e2e/test-results/
+e2e/playwright-report/
+
+# Env
+.env
+.env.local
+
+# LaTeX aux
+*.aux
+*.out
+*.toc
+*.synctex.gz
+
+# OS / éditeurs
+.DS_Store
+.vscode/
+.idea/

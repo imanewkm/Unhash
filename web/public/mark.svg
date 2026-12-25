@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Unhash">
+  <g stroke="#1b2140" stroke-width="3" stroke-linejoin="round">
+    <rect x="4.5" y="5.5" width="27" height="12" rx="1.5" fill="#f59ac0"/>
+    <rect x="4.5" y="17.5" width="39" height="12" rx="1.5" fill="#ffc94a"/>
+    <rect x="4.5" y="29.5" width="33" height="12" rx="1.5" fill="#4c86f9"/>
+  </g>
+</svg>
